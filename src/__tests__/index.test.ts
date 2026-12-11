@@ -211,8 +211,36 @@ describe("team extension", () => {
     expect(before.systemPrompt).toContain("pi-hc-subagents has no list action");
     expect(before.systemPrompt).not.toContain('subagent({ action: "list" })');
     await h.commands.get("team")!.handler("", h.ctx);
-    expect(h.notices.at(-1)).toContain("Subagent backend: pi-hc-subagents.");
+    expect(h.notices.at(-1)).toContain("Subagent backends: pi-hc-subagents.");
     expect(h.notices.at(-1)).not.toContain("external-cli");
+  });
+
+  it("adds Paseo launch guidance and skips parent-level thinking when Paseo tools are loaded", async () => {
+    const h = harness(
+      {
+        teams: {
+          local: {
+            aliases: ["Use local"],
+            model: "localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
+          },
+        },
+      },
+      ["paseo_create_agent", "paseo_send_agent_prompt"],
+      "pi-mcp-adapter",
+    );
+    await createTeamExtension({
+      agentDir: h.dir,
+      probeLocalProvider: vi.fn().mockResolvedValue(undefined),
+    })(h.pi);
+    await h.commands.get("team")!.handler("local", h.ctx);
+    const before = await h.handlers.get("before_agent_start")!(
+      { systemPrompt: "base" },
+      h.ctx,
+    );
+    expect(before.systemPrompt).toContain("Launch guidance for paseo:");
+    expect(before.systemPrompt).not.toContain("Thinking adjustments");
+    await h.commands.get("team")!.handler("", h.ctx);
+    expect(h.notices.at(-1)).toContain("Subagent backends: paseo.");
   });
 
   it("reports no subagent backend when neither package's tools are loaded", async () => {
@@ -236,9 +264,9 @@ describe("team extension", () => {
       { systemPrompt: "base" },
       h.ctx,
     );
-    expect(before.systemPrompt).toContain("No subagent package is loaded");
+    expect(before.systemPrompt).toContain("No subagent tooling is loaded");
     await h.commands.get("team")!.handler("", h.ctx);
-    expect(h.notices.at(-1)).toContain("Subagent backend: none loaded.");
+    expect(h.notices.at(-1)).toContain("Subagent backends: none loaded.");
   });
 
   it("does not report parent-level thinking adjustments for pi-hc-subagents", async () => {

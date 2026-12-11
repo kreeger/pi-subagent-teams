@@ -14,20 +14,29 @@ re-validation, and `/team normal` clears both the session override and the saved
 default. If the saved default fails validation at session start, treat the
 session as `normal` and surface the warning.
 
-Before delegating, check which subagent package is loaded:
+Before delegating, check which subagent tooling is loaded. More than one can be
+loaded at once; follow the guidance for the backend you delegate through:
 
 - pi-subagents: call `subagent({ action: "list" });` to discover canonical
   agents.
 - pi-hc-subagents: there is no list action. Match the agent name directly.
-- Neither loaded: no launch guidance applies.
+- paseo: Paseo's `create_agent` and `send_agent_prompt` tools are loaded as
+  direct tools (`paseo_create_agent` and `paseo_send_agent_prompt` under the
+  default pi-mcp-adapter prefix). Launch with `create_agent`. Set `provider` to
+  `pi/` plus the exact `provider/model` target, and send the thinking level as
+  `settings.thinkingOptionId`. If `list_models` for provider `pi` does not show
+  the target, report it instead of substituting a model.
+- None loaded: no launch guidance applies.
 
 For every native child launch, pass the exact active target unchanged — the
 configured `provider/model`, plus its `:thinking` suffix when the team or the
 matching agent sets one (levels: off, minimal, low, medium, high, xhigh, max).
 With pi-hc-subagents, send the `provider/model` part as `model` and the level as
-`thinking`. Never put the suffix in `model`. For example, pass
-`localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8` verbatim, including every slash. Use a
-role exception only when the agent's name exactly matches the configured
+`thinking`. Never put the suffix in `model`. With Paseo, send `pi/` plus the
+`provider/model` part as `provider`, and the level as
+`settings.thinkingOptionId`. Never put the suffix in `provider`. For example,
+pass `localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8` verbatim, including every slash.
+Use a role exception only when the agent's name exactly matches the configured
 canonical agent name; otherwise use the active team's default target. Preserve
 the selected agent's tools, prompt, context, runner, and all other role
 behavior. This is model and thinking routing, not agent-profile replacement.

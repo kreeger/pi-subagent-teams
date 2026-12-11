@@ -10,8 +10,8 @@ export const THINKING_LEVELS = [
 
 export type ThinkingLevel = (typeof THINKING_LEVELS)[number];
 
-/** The subagent package whose tools are loaded in this session. */
-export type SubagentBackend = "pi-subagents" | "pi-hc-subagents";
+/** A subagent tool set whose tools are loaded in this session. */
+export type SubagentBackend = "pi-subagents" | "pi-hc-subagents" | "paseo";
 
 export function isThinkingLevel(value: unknown): value is ThinkingLevel {
   return (

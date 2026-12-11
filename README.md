@@ -120,8 +120,8 @@ are reported as skipped (pi-subagents only).
 ## Best-effort routing
 
 While a team is active, the extension adds model-routing guidance to the parent
-turn. The extension detects the loaded subagent package from its registered
-tools and writes launch steps for that package:
+turn. The extension detects the loaded subagent tooling from its registered
+tools and writes launch steps for each one it finds:
 
 - `pi-subagents`: call `subagent({ action: "list" })` before each native child
   launch, then pass the exact active target, including any `:thinking` suffix,
@@ -129,11 +129,31 @@ tools and writes launch steps for that package:
 - `pi-hc-subagents`: there is no list action, so match the agent name directly.
   Pass `provider/model` as the `model` argument and the thinking level as the
   separate `thinking` argument. The suffix is never part of `model`.
-- No subagent package loaded: no launch guidance is added.
+- `paseo`: detected when the Paseo MCP tools `create_agent` and
+  `send_agent_prompt` are loaded as direct tools (named `paseo_create_agent` and
+  `paseo_send_agent_prompt` under pi-mcp-adapter's default prefix). Launch each
+  child with `create_agent`, set `provider` to `pi/` plus the exact
+  `provider/model` target (for example `pi/anthropic/claude-haiku-5-5`), and
+  send the thinking level as `settings.thinkingOptionId`. If `list_models` for
+  provider `pi` does not show the target, the parent reports it instead of
+  substituting a model.
+- No subagent tooling loaded: no launch guidance is added.
 
-The parent passes the exact active target to each native child launch, using a
-role exception only for a matching canonical agent. `/team` shows the detected
-backend.
+Paseo tools reached only through the MCP `mcp` proxy are not visible by name, so
+they are not detected. Expose them as direct tools with pi-mcp-adapter's
+`directTools` setting. Paseo rewrites its own server entry when it launches Pi,
+so a per-server `directTools` setting is lost there; use the global
+`settings.directTools` setting instead.
+
+Several backends can be loaded at once, for example pi-hc-subagents and Paseo.
+The parent follows the guidance for the backend it delegates through. The parent
+passes the exact active target to each native child launch, using a role
+exception only for a matching canonical agent. `/team` lists the detected
+backends.
+
+Pi's parent thinking level is inherited only by pi-subagents children, so the
+thinking adjustments from it apply only when pi-subagents is loaded or no
+backend is loaded.
 
 Routing is best effort. Direct or nested `subagent` launches can bypass the
 guidance because the extension does not intercept the upstream runtime. The
