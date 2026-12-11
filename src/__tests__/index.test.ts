@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import extension, { createTeamExtension } from "../index.js";
 import { STATE_FILE } from "../persisted-state.js";
 
-function harness(config: unknown) {
+function harness(
+  config: unknown,
+  toolNames: string[] = ["subagent"],
+  owner = "pi-subagents",
+) {
   const dir = mkdtempSync(join(tmpdir(), "teams-index-"));
   writeFileSync(join(dir, "teams.json"), JSON.stringify(config));
   const handlers = new Map<string, (event: any, ctx: any) => any>();
@@ -19,6 +23,14 @@ function harness(config: unknown) {
     appendEntry: (type: string, data: unknown) =>
       entries.push({ type: "custom", customType: type, data }),
     getThinkingLevel: () => "high",
+    getAllTools: () =>
+      toolNames.map((name) => ({
+        name,
+        sourceInfo: {
+          source: `npm:${owner}`,
+          path: `/node_modules/${owner}/index.ts`,
+        },
+      })),
   };
   const ctx: any = {
     cwd: dir,
@@ -170,7 +182,88 @@ describe("team extension", () => {
       h.ctx,
     );
     expect(result.systemPrompt).toContain("active team: saved");
+    expect(result.systemPrompt).toContain('subagent({ action: "list" })');
     expect(result.systemPrompt).toContain("direct or nested");
+  });
+
+  it("uses pi-hc-subagents guidance and omits runner notes when hc tools are loaded", async () => {
+    const h = harness(
+      {
+        teams: {
+          local: {
+            aliases: ["Use local"],
+            model: "localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
+          },
+        },
+      },
+      ["subagent", "subagent_read", "subagents_list", "subagent_kill"],
+      "pi-hc-subagents",
+    );
+    await createTeamExtension({
+      agentDir: h.dir,
+      probeLocalProvider: vi.fn().mockResolvedValue(undefined),
+    })(h.pi);
+    await h.commands.get("team")!.handler("local", h.ctx);
+    const before = await h.handlers.get("before_agent_start")!(
+      { systemPrompt: "base" },
+      h.ctx,
+    );
+    expect(before.systemPrompt).toContain("pi-hc-subagents has no list action");
+    expect(before.systemPrompt).not.toContain('subagent({ action: "list" })');
+    await h.commands.get("team")!.handler("", h.ctx);
+    expect(h.notices.at(-1)).toContain("Subagent backend: pi-hc-subagents.");
+    expect(h.notices.at(-1)).not.toContain("external-cli");
+  });
+
+  it("reports no subagent backend when neither package's tools are loaded", async () => {
+    const h = harness(
+      {
+        teams: {
+          local: {
+            aliases: ["Use local"],
+            model: "localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
+          },
+        },
+      },
+      [],
+    );
+    await createTeamExtension({
+      agentDir: h.dir,
+      probeLocalProvider: vi.fn().mockResolvedValue(undefined),
+    })(h.pi);
+    await h.commands.get("team")!.handler("local", h.ctx);
+    const before = await h.handlers.get("before_agent_start")!(
+      { systemPrompt: "base" },
+      h.ctx,
+    );
+    expect(before.systemPrompt).toContain("No subagent package is loaded");
+    await h.commands.get("team")!.handler("", h.ctx);
+    expect(h.notices.at(-1)).toContain("Subagent backend: none loaded.");
+  });
+
+  it("does not report parent-level thinking adjustments for pi-hc-subagents", async () => {
+    const h = harness(
+      {
+        teams: {
+          local: {
+            aliases: ["Use local"],
+            model: "localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
+          },
+        },
+      },
+      ["subagent", "subagent_read"],
+      "pi-hc-subagents",
+    );
+    await createTeamExtension({
+      agentDir: h.dir,
+      probeLocalProvider: vi.fn().mockResolvedValue(undefined),
+    })(h.pi);
+    await h.commands.get("team")!.handler("local", h.ctx);
+    const before = await h.handlers.get("before_agent_start")!(
+      { systemPrompt: "base" },
+      h.ctx,
+    );
+    expect(before.systemPrompt).not.toContain("Thinking adjustments");
   });
 
   it("reports thinking normalization and external runner skips in status and notes", async () => {

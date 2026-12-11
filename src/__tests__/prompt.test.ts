@@ -33,8 +33,13 @@ describe("buildTeamSystemNote", () => {
     expect(buildTeamSystemNote(undefined)).toBe("");
   });
 
-  it("includes deterministic active-team routing guidance", () => {
-    const note = buildTeamSystemNote(snapshot, [adjustment], [warning]);
+  it("includes deterministic active-team routing guidance for pi-subagents", () => {
+    const note = buildTeamSystemNote(
+      snapshot,
+      [adjustment],
+      [warning],
+      "pi-subagents",
+    );
     expect(note).toContain("active team: local-llm");
     expect(note).toContain(
       "default model: localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
@@ -51,8 +56,31 @@ describe("buildTeamSystemNote", () => {
     expect(note).not.toContain("enforce");
   });
 
+  it("gives pi-hc-subagents launch guidance with separate model and thinking parameters", () => {
+    const note = buildTeamSystemNote(snapshot, [], [], "pi-hc-subagents");
+    expect(note).not.toContain('subagent({ action: "list" })');
+    expect(note).not.toContain("external-cli");
+    expect(note).toContain("pi-hc-subagents has no list action");
+    expect(note).toContain("subagent model parameter");
+    expect(note).toContain("thinking parameter");
+    expect(note).toContain("Never put the suffix in model");
+    expect(note).toContain("direct or nested launches can bypass");
+  });
+
+  it("omits launch guidance when no subagent package is loaded", () => {
+    const note = buildTeamSystemNote(snapshot);
+    expect(note).toContain("active team: local-llm");
+    expect(note).toContain("No subagent package is loaded");
+    expect(note).not.toContain("Pass the exact");
+  });
+
   it("emits the team default thinking suffix", () => {
-    const note = buildTeamSystemNote({ ...snapshot, thinking: "medium" });
+    const note = buildTeamSystemNote(
+      { ...snapshot, thinking: "medium" },
+      [],
+      [],
+      "pi-subagents",
+    );
     expect(note).toContain(
       "default model: localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8:medium",
     );
@@ -62,8 +90,8 @@ describe("buildTeamSystemNote", () => {
 });
 
 describe("buildDelegationGuidance", () => {
-  it("describes the same supported delegation contract", () => {
-    const guidance = buildDelegationGuidance();
+  it("describes the pi-subagents delegation contract", () => {
+    const guidance = buildDelegationGuidance("pi-subagents");
     expect(guidance).toContain('subagent({ action: "list" })');
     expect(guidance).toContain("exact default model");
     expect(guidance).toContain("role exception");
@@ -72,6 +100,16 @@ describe("buildDelegationGuidance", () => {
     );
     expect(guidance).toContain("thinking");
     expect(guidance).toContain("external-cli and external-job");
+    expect(guidance).toContain("direct or nested launches can bypass");
+  });
+
+  it("describes the pi-hc-subagents delegation contract", () => {
+    const guidance = buildDelegationGuidance("pi-hc-subagents");
+    expect(guidance).not.toContain('subagent({ action: "list" })');
+    expect(guidance).toContain("exact default model");
+    expect(guidance).toContain("role exception");
+    expect(guidance).toContain("thinking parameter");
+    expect(guidance).not.toContain("external-cli");
     expect(guidance).toContain("direct or nested launches can bypass");
   });
 });

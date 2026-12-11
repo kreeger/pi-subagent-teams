@@ -31,19 +31,16 @@ This project uses [Vitest](https://vitest.dev/) for testing. Tests live in
 npm test
 ```
 
-CI also runs the typecheck on every push, so run it locally before you open a
-pull request:
-
-```bash
-npm run typecheck
-```
-
-Formatting is checked with Prettier. It is not part of the CI gate, but the
-repository is formatted, so run this before committing:
+CI runs the format check, typecheck, and tests on every push, so run them
+locally before you open a pull request:
 
 ```bash
 npm run format:check
+npm run typecheck
+npm test
 ```
+
+Formatting is checked with Prettier. Run `npx prettier --write .` to fix it.
 
 Use Conventional Commit prefixes such as `feat:`, `fix:`, and `docs:`. The
 release process uses these prefixes to generate `CHANGELOG.md` and recommend the
@@ -56,6 +53,32 @@ Install the package from your working copy, then restart your pi session:
 ```bash
 pi install /path/to/pi-subagent-teams
 ```
+
+Pi keys npm and local installs separately, so an npm copy and a local copy both
+load. Remove the npm entry first:
+
+```bash
+pi remove npm:@kreeger/pi-subagent-teams
+pi install /path/to/pi-subagent-teams
+```
+
+### Checking live behavior
+
+To see what the running extension receives, write a small hook and load it with
+`-e`:
+
+```bash
+timeout 60 pi -p "say ok" --no-session -e ./dump.mjs
+```
+
+- `before_provider_request` receives the final request payload after every
+  extension has changed the system prompt. Use it to check the team guidance.
+- `session_start` with `pi.getAllTools()` lists each tool with its `sourceInfo`,
+  which shows which package owns `subagent`.
+
+Pi refuses to load pi-subagents and pi-hc-subagents together because both
+register `subagent`. The `-p` run makes a model call; `timeout` stops it once
+the dump is written.
 
 ### Releasing
 
