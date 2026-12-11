@@ -14,17 +14,19 @@ re-validation, and `/team normal` clears both the session override and the
 saved default. If the saved default fails validation at session start, treat
 the session as `normal` and surface the warning.
 
-Before delegating, call:
+Before delegating, check which subagent package is loaded:
 
-```js
-subagent({ action: "list" });
-```
+- pi-subagents: call `subagent({ action: "list" });` to discover canonical agents.
+- pi-hc-subagents: there is no list action. Match the agent name directly.
+- Neither loaded: no launch guidance applies.
 
 For every native child launch, pass the exact active target unchanged — the
 configured `provider/model`, plus its `:thinking` suffix when the team or the
 matching agent sets one (levels: off, minimal, low, medium, high, xhigh, max).
+With pi-hc-subagents, send the `provider/model` part as `model` and the level as
+`thinking`. Never put the suffix in `model`.
 For example, pass `localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8` verbatim,
-including every slash. Use a role exception only when the listed agent's name
+including every slash. Use a role exception only when the agent's name
 exactly matches the
 configured canonical agent name; otherwise use the active team's default target.
 Preserve the selected agent's tools, prompt, context, runner, and all other
@@ -32,7 +34,7 @@ role behavior. This is model and thinking routing, not agent-profile replacement
 
 If the active target declares `reasoning: false`, normalize a non-`off`
 configured thinking level to `off` and report the adjustment. Leave
-`external-cli` and `external-job` runners unchanged and report them as skipped;
+`external-cli` and `external-job` runners unchanged and report them as skipped (pi-subagents only);
 do not rewrite their targets.
 
 This guidance is best effort. Direct or nested `subagent` launches can bypass

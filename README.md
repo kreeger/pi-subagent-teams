@@ -109,8 +109,8 @@ diagnostics, and failed activation does not replace the current active team.
 
 Role keys are checked syntactically. When delegation resolves the canonical
 agent list, an unmatched role falls back to the preset default. Before
-launching, the parent guidance requires `subagent({ action: "list" })` and
-reports when a target cannot be honored.
+launching, the parent guidance follows the launch steps for the loaded subagent
+package (see below) and reports when a target cannot be honored.
 
 Team settings do not change roles, prompts, tools, context, outputs, or other
 agent behavior. `external-cli` and
@@ -119,16 +119,20 @@ agent behavior. `external-cli` and
 ## Best-effort routing
 
 While a team is active, the extension adds model-routing guidance to the parent
-turn. Before each native child launch, the guidance requires:
+turn. The extension detects the loaded subagent package from its registered
+tools and writes launch steps for that package:
 
-```js
-subagent({ action: "list" });
-```
+- `pi-subagents`: call `subagent({ action: "list" })` before each native child
+  launch, then pass the exact active target, including any `:thinking` suffix,
+  as the `model` argument.
+- `pi-hc-subagents`: there is no list action, so match the agent name directly.
+  Pass `provider/model` as the `model` argument and the thinking level as the
+  separate `thinking` argument. The suffix is never part of `model`.
+- No subagent package loaded: no launch guidance is added.
 
-The parent then passes the exact active target to each native child launch —
-`provider/model`, plus the configured `:thinking` suffix when the team or the
-matching agent sets one — using a role exception only for a matching canonical
-agent.
+The parent passes the exact active target to each native child launch, using a
+role exception only for a matching canonical agent. `/team` shows the detected
+backend.
 
 Routing is best effort. Direct or nested `subagent` launches can bypass the
 guidance because the extension does not intercept the upstream runtime. The

@@ -6,6 +6,7 @@ import type {
   SessionStartEvent,
 } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { detectSubagentBackend } from "./backend.js";
 import { loadTeamsConfig, resolveConfiguredTeam } from "./config.js";
 import { parseTeamInput } from "./input.js";
 import {
@@ -86,6 +87,9 @@ export function createTeamExtension(
         );
       }
     };
+
+    const backend = () =>
+      detectSubagentBackend(pi.getAllTools().map((tool) => tool.name));
 
     const aliases = (): string[] => [
       ...NORMAL_ALIASES,
@@ -188,6 +192,7 @@ export function createTeamExtension(
           return;
         }
         const issues = config.issues.map((issue) => issue.message).join(" ");
+        const loadedBackend = backend();
         const current = active;
         const target = current
           ? `Active team: ${current.name}. Default model: ${composeTarget({
@@ -220,7 +225,10 @@ export function createTeamExtension(
                     .join("; ")
                 : "none."),
             `Saved default: ${readPersistedTeam(stateDir) ?? "none"}.`,
-            "external-cli and external-job runners remain unchanged and are reported as skipped.",
+            `Subagent backend: ${loadedBackend ?? "none loaded"}.`,
+            loadedBackend === "pi-subagents"
+              ? "external-cli and external-job runners remain unchanged and are reported as skipped."
+              : undefined,
             "Best-effort only: direct/nested launches can bypass guidance.",
           ]
             .filter(Boolean)
@@ -297,7 +305,7 @@ export function createTeamExtension(
     pi.on("before_agent_start", (event, _ctx) => {
       if (!active) return;
       return {
-        systemPrompt: `${event.systemPrompt}\n\n${buildTeamSystemNote(active, lastAdjustments)}`,
+        systemPrompt: `${event.systemPrompt}\n\n${buildTeamSystemNote(active, lastAdjustments, [], backend())}`,
       };
     });
   };
