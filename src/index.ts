@@ -141,7 +141,12 @@ export function createTeamExtension(
       active = snapshot;
       const adjustments = [...result.adjustments];
       const parentThinking = pi.getThinkingLevel();
-      if (!snapshot.thinking && parentThinking) {
+      // Only pi-subagents children inherit the parent's level; pi-hc-subagents never receives it.
+      if (
+        !snapshot.thinking &&
+        parentThinking &&
+        backend() !== "pi-hc-subagents"
+      ) {
         const configuredModels = new Set(
           Object.values(snapshot.agents)
             .filter((target) => target.thinking)

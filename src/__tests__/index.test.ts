@@ -241,6 +241,31 @@ describe("team extension", () => {
     expect(h.notices.at(-1)).toContain("Subagent backend: none loaded.");
   });
 
+  it("does not report parent-level thinking adjustments for pi-hc-subagents", async () => {
+    const h = harness(
+      {
+        teams: {
+          local: {
+            aliases: ["Use local"],
+            model: "localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8",
+          },
+        },
+      },
+      ["subagent", "subagent_read"],
+      "pi-hc-subagents",
+    );
+    await createTeamExtension({
+      agentDir: h.dir,
+      probeLocalProvider: vi.fn().mockResolvedValue(undefined),
+    })(h.pi);
+    await h.commands.get("team")!.handler("local", h.ctx);
+    const before = await h.handlers.get("before_agent_start")!(
+      { systemPrompt: "base" },
+      h.ctx,
+    );
+    expect(before.systemPrompt).not.toContain("Thinking adjustments");
+  });
+
   it("reports thinking normalization and external runner skips in status and notes", async () => {
     const h = harness({
       teams: {

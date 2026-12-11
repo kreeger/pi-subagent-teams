@@ -3,7 +3,7 @@ import type { SubagentBackend } from "./types.js";
 /** The tool fields detection reads. Pi's `ToolInfo` provides them. */
 export interface LoadedTool {
   name: string;
-  sourceInfo: { path: string; source: string };
+  sourceInfo: { path: string };
 }
 
 /**
@@ -11,8 +11,9 @@ export interface LoadedTool {
  *
  * pi-hc-subagents and pi-subagents both register a `subagent` tool. Pi keeps the
  * first registration, so the owner of that tool decides which backend is live.
- * Read the owner from the tool's source, not from other tool names: pi-hc-subagents
- * also registers `subagent_read`, which can appear even when pi-subagents owns `subagent`.
+ * An extension's tools share its entry path, so the owner's other tools identify it:
+ * only pi-hc-subagents registers `subagent_read`. Package names are not used because
+ * a local install reports `source: "cli"` and no package name.
  * pi-subagents can also expose only its `subagents_enable` loader.
  */
 export function detectSubagentBackend(
@@ -20,8 +21,12 @@ export function detectSubagentBackend(
 ): SubagentBackend | undefined {
   const subagent = tools.find((tool) => tool.name === "subagent");
   if (subagent) {
-    const owner = `${subagent.sourceInfo.source} ${subagent.sourceInfo.path}`;
-    return /pi-hc-subagents/i.test(owner) ? "pi-hc-subagents" : "pi-subagents";
+    const ownerTools = tools
+      .filter((tool) => tool.sourceInfo.path === subagent.sourceInfo.path)
+      .map((tool) => tool.name);
+    return ownerTools.includes("subagent_read")
+      ? "pi-hc-subagents"
+      : "pi-subagents";
   }
   if (tools.some((tool) => tool.name === "subagents_enable")) {
     return "pi-subagents";
