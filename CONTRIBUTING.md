@@ -31,19 +31,16 @@ This project uses [Vitest](https://vitest.dev/) for testing. Tests live in
 npm test
 ```
 
-CI also runs the typecheck on every push, so run it locally before you open a
-pull request:
-
-```bash
-npm run typecheck
-```
-
-Formatting is checked with Prettier. It is not part of the CI gate, but the
-repository is formatted, so run this before committing:
+CI runs the format check, typecheck, and tests on every push, so run them
+locally before you open a pull request:
 
 ```bash
 npm run format:check
+npm run typecheck
+npm test
 ```
+
+Formatting is checked with Prettier. Run `npx prettier --write .` to fix it.
 
 Use Conventional Commit prefixes such as `feat:`, `fix:`, and `docs:`. The
 release process uses these prefixes to generate `CHANGELOG.md` and recommend the
