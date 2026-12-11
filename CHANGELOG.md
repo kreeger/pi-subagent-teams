@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0](https://github.com/kreeger/pi-subagent-teams/compare/v0.1.0...v0.2.0) (2026-12-11)
+
+### Features
+
+* make team guidance work with pi-hc-subagents ([#1](https://github.com/kreeger/pi-subagent-teams/issues/1)) ([5a5c409](https://github.com/kreeger/pi-subagent-teams/commit/5a5c40971e410b759e9a522f98c2308ca911756b))
+
 ## [0.1.0] — 2026-10-28
 
 ### Added
