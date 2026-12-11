@@ -57,6 +57,32 @@ Install the package from your working copy, then restart your pi session:
 pi install /path/to/pi-subagent-teams
 ```
 
+Pi keys npm and local installs separately, so an npm copy and a local copy both
+load. Remove the npm entry first:
+
+```bash
+pi remove npm:@kreeger/pi-subagent-teams
+pi install /path/to/pi-subagent-teams
+```
+
+### Checking live behavior
+
+To see what the running extension receives, write a small hook and load it with
+`-e`:
+
+```bash
+timeout 60 pi -p "say ok" --no-session -e ./dump.mjs
+```
+
+- `before_provider_request` receives the final request payload after every
+  extension has changed the system prompt. Use it to check the team guidance.
+- `session_start` with `pi.getAllTools()` lists each tool with its `sourceInfo`,
+  which shows which package owns `subagent`.
+
+Pi refuses to load pi-subagents and pi-hc-subagents together because both
+register `subagent`. The `-p` run makes a model call; `timeout` stops it once
+the dump is written.
+
 ### Releasing
 
 Releases are run locally from a clean checkout, with `main` up to date and both

@@ -43,9 +43,9 @@ Create `~/.pi/agent/teams.json` with your team presets:
 }
 ```
 
-Each model target must be an exact, fully qualified `provider/model` ID.
-`model` is the default for native children. An entry in `agents` overrides the
-target for a canonical agent name.
+Each model target must be an exact, fully qualified `provider/model` ID. `model`
+is the default for native children. An entry in `agents` overrides the target
+for a canonical agent name.
 
 Every agent can also carry its own thinking level. Write it as an object
 `{ "model": "...", "thinking": "high" }`, or use the shorthand suffix
@@ -55,9 +55,9 @@ subagents tool accepts as a `provider/id:level` suffix. An optional team-level
 `thinking` applies to every agent without its own level. When neither is set,
 pi-subagents children keep the parent session's current thinking level, and
 pi-hc-subagents children use their own default (it never receives the parent's
-level). If a selected model
-declares `reasoning: false`, a non-`off` effective level is normalized to `off`
-and reported at activation and in the delegation guidance.
+level). If a selected model declares `reasoning: false`, a non-`off` effective
+level is normalized to `off` and reported at activation and in the delegation
+guidance.
 
 ## Use teams
 
@@ -85,16 +85,15 @@ sentence does not activate a team.
 
 ## Lifetime and validation
 
-An activated preset lasts until the Pi session ends, and the last activated
-team also becomes the saved default: every new session restores it after
+An activated preset lasts until the Pi session ends, and the last activated team
+also becomes the saved default: every new session restores it after
 re-validating it against the current configuration and model registry.
 `/team normal` clears both the session override and the saved default. If the
 saved default no longer resolves or fails validation at session start, it is
 cleared and the session starts on `normal` with a warning. Pi snapshots the
-validated
-team definition when you select it, so later edits to `teams.json` take effect
-only after you select the team again. The saved default stores the team name
-only — never credentials or model credentials.
+validated team definition when you select it, so later edits to `teams.json`
+take effect only after you select the team again. The saved default stores the
+team name only — never credentials or model credentials.
 
 The snapshot survives `/reload`, compaction, and `/resume`. A `/new` session
 starts with the saved default team, and forked sessions do not implicitly
@@ -115,8 +114,8 @@ launching, the parent guidance follows the launch steps for the loaded subagent
 package (see below) and reports when a target cannot be honored.
 
 Team settings do not change roles, prompts, tools, context, outputs, or other
-agent behavior. `external-cli` and
-`external-job` runners remain unchanged and are reported as skipped (pi-subagents only).
+agent behavior. `external-cli` and `external-job` runners remain unchanged and
+are reported as skipped (pi-subagents only).
 
 ## Best-effort routing
 
