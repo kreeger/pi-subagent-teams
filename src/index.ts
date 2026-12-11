@@ -88,8 +88,7 @@ export function createTeamExtension(
       }
     };
 
-    const backend = () =>
-      detectSubagentBackend(pi.getAllTools().map((tool) => tool.name));
+    const backend = () => detectSubagentBackend(pi.getAllTools());
 
     const aliases = (): string[] => [
       ...NORMAL_ALIASES,

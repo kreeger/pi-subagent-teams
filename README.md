@@ -52,8 +52,10 @@ Every agent can also carry its own thinking level. Write it as an object
 `"provider/model:high"`. Valid levels, from least to most thinking, are `off`,
 `minimal`, `low`, `medium`, `high`, `xhigh`, and `max` — the same levels the Pi
 subagents tool accepts as a `provider/id:level` suffix. An optional team-level
-`thinking` applies to every agent without its own level; when neither is set,
-children keep the parent session's current thinking level. If a selected model
+`thinking` applies to every agent without its own level. When neither is set,
+pi-subagents children keep the parent session's current thinking level, and
+pi-hc-subagents children use their own default (it never receives the parent's
+level). If a selected model
 declares `reasoning: false`, a non-`off` effective level is normalized to `off`
 and reported at activation and in the delegation guidance.
 
@@ -114,7 +116,7 @@ package (see below) and reports when a target cannot be honored.
 
 Team settings do not change roles, prompts, tools, context, outputs, or other
 agent behavior. `external-cli` and
-`external-job` runners remain unchanged and are reported as skipped.
+`external-job` runners remain unchanged and are reported as skipped (pi-subagents only).
 
 ## Best-effort routing
 

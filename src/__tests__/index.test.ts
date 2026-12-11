@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import extension, { createTeamExtension } from "../index.js";
 import { STATE_FILE } from "../persisted-state.js";
 
-function harness(config: unknown, toolNames: string[] = ["subagent"]) {
+function harness(
+  config: unknown,
+  toolNames: string[] = ["subagent"],
+  owner = "pi-subagents",
+) {
   const dir = mkdtempSync(join(tmpdir(), "teams-index-"));
   writeFileSync(join(dir, "teams.json"), JSON.stringify(config));
   const handlers = new Map<string, (event: any, ctx: any) => any>();
@@ -19,7 +23,14 @@ function harness(config: unknown, toolNames: string[] = ["subagent"]) {
     appendEntry: (type: string, data: unknown) =>
       entries.push({ type: "custom", customType: type, data }),
     getThinkingLevel: () => "high",
-    getAllTools: () => toolNames.map((name) => ({ name })),
+    getAllTools: () =>
+      toolNames.map((name) => ({
+        name,
+        sourceInfo: {
+          source: `npm:${owner}`,
+          path: `/node_modules/${owner}/index.ts`,
+        },
+      })),
   };
   const ctx: any = {
     cwd: dir,
@@ -171,6 +182,7 @@ describe("team extension", () => {
       h.ctx,
     );
     expect(result.systemPrompt).toContain("active team: saved");
+    expect(result.systemPrompt).toContain('subagent({ action: "list" })');
     expect(result.systemPrompt).toContain("direct or nested");
   });
 
@@ -185,6 +197,7 @@ describe("team extension", () => {
         },
       },
       ["subagent", "subagent_read", "subagents_list", "subagent_kill"],
+      "pi-hc-subagents",
     );
     await createTeamExtension({
       agentDir: h.dir,
