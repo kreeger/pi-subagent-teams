@@ -37,13 +37,22 @@ const LAUNCH_GUIDANCE: Record<SubagentBackend, string> = {
     NORMALIZE_THINKING,
     BEST_EFFORT,
   ].join(" "),
+  paseo: [
+    APPLY_ROLE_EXCEPTION,
+    "Paseo has no canonical agent list, so match the launched agent's name against the role exceptions above.",
+    PRESERVES_ROLE,
+    "Launch each native child with create_agent (named paseo_create_agent when Pi prefixes MCP tool names). Set provider to pi/ followed by the exact provider/model target, for example pi/anthropic/claude-haiku-5-5. Paseo splits provider at its first slash, so keep the target's own slashes. Send the :thinking level, when one is shown, as settings.thinkingOptionId. Never put the suffix in provider. Do not select a Paseo profile for the model or thinking level; the team target decides both.",
+    "If list_models for provider pi does not show the target, report it instead of substituting another model.",
+    NORMALIZE_THINKING,
+    BEST_EFFORT,
+  ].join(" "),
 };
 
 export function buildTeamSystemNote(
   snapshot: TeamSnapshot | undefined,
   adjustments: readonly ThinkingAdjustment[] = [],
   warnings: readonly ValidationIssue[] = [],
-  backend?: SubagentBackend,
+  backends: readonly SubagentBackend[] = [],
 ): string {
   if (!snapshot) return "";
 
@@ -63,10 +72,18 @@ export function buildTeamSystemNote(
       thinking: snapshot.thinking,
     })}.`,
     `role exceptions: ${roleTargets || "none"}.`,
-    backend
-      ? LAUNCH_GUIDANCE[backend]
-      : "No subagent package is loaded, so no launch guidance applies.",
+    ...(backends.length > 0
+      ? backends.map(
+          (backend) =>
+            `Launch guidance for ${backend}: ${LAUNCH_GUIDANCE[backend]}`,
+        )
+      : ["No subagent tooling is loaded, so no launch guidance applies."]),
   ];
+  if (backends.length > 1) {
+    lines.push(
+      "Several subagent backends are loaded. Follow the launch guidance for the backend you delegate through.",
+    );
+  }
   if (adjustments.length > 0) {
     lines.push(
       `Thinking adjustments: ${adjustments

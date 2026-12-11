@@ -6,7 +6,7 @@ import type {
   SessionStartEvent,
 } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { detectSubagentBackend } from "./backend.js";
+import { detectSubagentBackends } from "./backend.js";
 import { loadTeamsConfig, resolveConfiguredTeam } from "./config.js";
 import { parseTeamInput } from "./input.js";
 import {
@@ -88,7 +88,7 @@ export function createTeamExtension(
       }
     };
 
-    const backend = () => detectSubagentBackend(pi.getAllTools());
+    const backends = () => detectSubagentBackends(pi.getAllTools());
 
     const aliases = (): string[] => [
       ...NORMAL_ALIASES,
@@ -141,12 +141,11 @@ export function createTeamExtension(
       active = snapshot;
       const adjustments = [...result.adjustments];
       const parentThinking = pi.getThinkingLevel();
-      // Only pi-subagents children inherit the parent's level; pi-hc-subagents never receives it.
-      if (
-        !snapshot.thinking &&
-        parentThinking &&
-        backend() !== "pi-hc-subagents"
-      ) {
+      // Only pi-subagents children inherit the parent's level. pi-hc-subagents and Paseo never receive it.
+      const loaded = backends();
+      const inheritsParentThinking =
+        loaded.length === 0 || loaded.includes("pi-subagents");
+      if (!snapshot.thinking && parentThinking && inheritsParentThinking) {
         const configuredModels = new Set(
           Object.values(snapshot.agents)
             .filter((target) => target.thinking)
@@ -196,7 +195,7 @@ export function createTeamExtension(
           return;
         }
         const issues = config.issues.map((issue) => issue.message).join(" ");
-        const loadedBackend = backend();
+        const loadedBackends = backends();
         const current = active;
         const target = current
           ? `Active team: ${current.name}. Default model: ${composeTarget({
@@ -229,8 +228,8 @@ export function createTeamExtension(
                     .join("; ")
                 : "none."),
             `Saved default: ${readPersistedTeam(stateDir) ?? "none"}.`,
-            `Subagent backend: ${loadedBackend ?? "none loaded"}.`,
-            loadedBackend === "pi-subagents"
+            `Subagent backends: ${loadedBackends.join(", ") || "none loaded"}.`,
+            loadedBackends.includes("pi-subagents")
               ? "external-cli and external-job runners remain unchanged and are reported as skipped."
               : undefined,
             "Best-effort only: direct/nested launches can bypass guidance.",
@@ -309,7 +308,7 @@ export function createTeamExtension(
     pi.on("before_agent_start", (event, _ctx) => {
       if (!active) return;
       return {
-        systemPrompt: `${event.systemPrompt}\n\n${buildTeamSystemNote(active, lastAdjustments, [], backend())}`,
+        systemPrompt: `${event.systemPrompt}\n\n${buildTeamSystemNote(active, lastAdjustments, [], backends())}`,
       };
     });
   };

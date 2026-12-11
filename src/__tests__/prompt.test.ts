@@ -38,7 +38,7 @@ describe("buildTeamSystemNote", () => {
       snapshot,
       [adjustment],
       [warning],
-      "pi-subagents",
+      ["pi-subagents"],
     );
     expect(note).toContain("active team: local-llm");
     expect(note).toContain(
@@ -57,7 +57,7 @@ describe("buildTeamSystemNote", () => {
   });
 
   it("gives pi-hc-subagents launch guidance with separate model and thinking parameters", () => {
-    const note = buildTeamSystemNote(snapshot, [], [], "pi-hc-subagents");
+    const note = buildTeamSystemNote(snapshot, [], [], ["pi-hc-subagents"]);
     expect(note).not.toContain('subagent({ action: "list" })');
     expect(note).not.toContain("external-cli");
     expect(note).toContain("pi-hc-subagents has no list action");
@@ -67,10 +67,36 @@ describe("buildTeamSystemNote", () => {
     expect(note).toContain("direct or nested launches can bypass");
   });
 
-  it("omits launch guidance when no subagent package is loaded", () => {
+  it("gives Paseo launch guidance that maps the target to provider and thinking", () => {
+    const note = buildTeamSystemNote(snapshot, [], [], ["paseo"]);
+    expect(note).toContain("Launch guidance for paseo:");
+    expect(note).not.toContain('subagent({ action: "list" })');
+    expect(note).toContain("create_agent");
+    expect(note).toContain("provider to pi/");
+    expect(note).toContain("pi/anthropic/claude-haiku-5-5");
+    expect(note).toContain("settings.thinkingOptionId");
+    expect(note).toContain("Never put the suffix in provider");
+    expect(note).toContain("Do not select a Paseo profile");
+    expect(note).toContain("direct or nested launches can bypass");
+    expect(note).not.toContain("Several subagent backends");
+  });
+
+  it("gives guidance for each loaded backend when several are loaded", () => {
+    const note = buildTeamSystemNote(
+      snapshot,
+      [],
+      [],
+      ["pi-hc-subagents", "paseo"],
+    );
+    expect(note).toContain("Launch guidance for pi-hc-subagents:");
+    expect(note).toContain("Launch guidance for paseo:");
+    expect(note).toContain("Several subagent backends are loaded");
+  });
+
+  it("omits launch guidance when no subagent tooling is loaded", () => {
     const note = buildTeamSystemNote(snapshot);
     expect(note).toContain("active team: local-llm");
-    expect(note).toContain("No subagent package is loaded");
+    expect(note).toContain("No subagent tooling is loaded");
     expect(note).not.toContain("Pass the exact");
   });
 
@@ -79,7 +105,7 @@ describe("buildTeamSystemNote", () => {
       { ...snapshot, thinking: "medium" },
       [],
       [],
-      "pi-subagents",
+      ["pi-subagents"],
     );
     expect(note).toContain(
       "default model: localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8:medium",
