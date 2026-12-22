@@ -132,10 +132,11 @@ tools and writes launch steps for each one it finds:
 - `paseo`: detected when the Paseo MCP tools `create_agent` and
   `send_agent_prompt` are loaded as direct tools (named `paseo_create_agent` and
   `paseo_send_agent_prompt` under pi-mcp-adapter's default prefix). Launch each
-  child with `create_agent`, set `provider` to `pi/` plus the exact
-  `provider/model` target (for example `pi/anthropic/claude-haiku-5-5`), and
-  send the thinking level as `settings.thinkingOptionId`. If `list_models` for
-  provider `pi` does not show the target, the parent reports it instead of
+  child with `create_agent`, set `provider` to `pi-bolt/` plus the exact
+  `provider/model` target (for example `pi-bolt/anthropic/claude-haiku-5-5`)
+  when `list_models` for provider `pi-bolt` shows the target, otherwise `pi/`
+  plus the target. Send the thinking level as `settings.thinkingOptionId`. If
+  neither provider shows the target, the parent reports it instead of
   substituting a model.
 - No subagent tooling loaded: no launch guidance is added.
 
