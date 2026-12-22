@@ -72,8 +72,10 @@ describe("buildTeamSystemNote", () => {
     expect(note).toContain("Launch guidance for paseo:");
     expect(note).not.toContain('subagent({ action: "list" })');
     expect(note).toContain("create_agent");
-    expect(note).toContain("provider to pi/");
-    expect(note).toContain("pi/anthropic/claude-haiku-5-5");
+    expect(note).toContain("provider to pi-bolt/ followed by");
+    expect(note).toContain("pi-bolt/anthropic/claude-haiku-5-5");
+    expect(note).toContain("Otherwise set provider to pi/");
+    expect(note).toContain("neither provider pi-bolt nor provider pi");
     expect(note).toContain("settings.thinkingOptionId");
     expect(note).toContain("Never put the suffix in provider");
     expect(note).toContain("Do not select a Paseo profile");

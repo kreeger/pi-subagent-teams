@@ -23,17 +23,18 @@ loaded at once; follow the guidance for the backend you delegate through:
 - paseo: Paseo's `create_agent` and `send_agent_prompt` tools are loaded as
   direct tools (`paseo_create_agent` and `paseo_send_agent_prompt` under the
   default pi-mcp-adapter prefix). Launch with `create_agent`. Set `provider` to
-  `pi/` plus the exact `provider/model` target, and send the thinking level as
-  `settings.thinkingOptionId`. If `list_models` for provider `pi` does not show
-  the target, report it instead of substituting a model.
+  `pi-bolt/` plus the exact `provider/model` target when `list_models` for
+  provider `pi-bolt` shows it, otherwise `pi/` plus the target. Send the
+  thinking level as `settings.thinkingOptionId`. If neither provider shows the
+  target, report it instead of substituting a model.
 - None loaded: no launch guidance applies.
 
 For every native child launch, pass the exact active target unchanged — the
 configured `provider/model`, plus its `:thinking` suffix when the team or the
 matching agent sets one (levels: off, minimal, low, medium, high, xhigh, max).
 With pi-hc-subagents, send the `provider/model` part as `model` and the level as
-`thinking`. Never put the suffix in `model`. With Paseo, send `pi/` plus the
-`provider/model` part as `provider`, and the level as
+`thinking`. Never put the suffix in `model`. With Paseo, send the `pi-bolt/` or
+`pi/` prefix plus the `provider/model` part as `provider`, and the level as
 `settings.thinkingOptionId`. Never put the suffix in `provider`. For example,
 pass `localllm-orm/Qwen/Qwen3.6-35B-A3B-FP8` verbatim, including every slash.
 Use a role exception only when the agent's name exactly matches the configured
